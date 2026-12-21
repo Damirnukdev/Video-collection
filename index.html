@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Видео жыйнагы</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+                    }
+                }
+            }
+        
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Базовые стили Samsung One UI Modes */
+        :root {
+            --bg-main: #000000;
+            --card-bg: #1e1e1c;
+            --card-hover: #242320;
+            --card-active: #2b2a26;
+            --circle-bg: #2c2b28;
+            --accent-green: #22c55e;
+        }
+
+        html, body {
+            background-color: var(--bg-main);
+            color: #f5f5f4;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: contain;
+        }
+
+        /* Карточка One UI */
+        .oneui-card {
+            background-color: var(--card-bg);
+            border-radius: 26px;
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            transition: transform 0.16s cubic-bezier(0.2, 0.8, 0.2, 1),
+                        background-color 0.15s ease,
+                        box-shadow 0.16s ease,
+                        border-color 0.15s ease;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: pan-y;
+        }
+
+        .oneui-card:hover {
+            background-color: var(--card-hover);
+        }
+
+        .oneui-card:active:not(.is-dragging) {
+            background-color: var(--card-active);
+            transform: scale(0.988);
+        }
+
+        /* Карточка во время перетаскивания */
+        .oneui-card.is-dragging {
+            background-color: #2a2924;
+            border-color: rgba(34, 197, 94, 0.6);
+            box-shadow: 0 18px 36px rgba(0, 0, 0, 0.8);
+            z-index: 50;
+            position: relative;
+            transition: none;
+            opacity: 0.96;
+            touch-action: none;
+        }
+
+        /* Круглый аватар 48x48px */
+        .oneui-avatar {
+            width: 48px;
+            height: 48px;
+            min-width: 48px;
+            min-height: 48px;
+            border-radius: 9999px;
+            background-color: var(--circle-bg);
+            overflow: hidden;
+        }
+
+        /* Анимации модального окна */
+        @keyframes sheetUp {
+            from { transform: translateY(40px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .animate-sheet {
+            animation: sheetUp 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .animate-fade {
+            animation: fadeIn 0.18s ease forwards;
+        }
+
+        /* Компактный скроллбар */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: #000000; }
+        ::-webkit-scrollbar-thumb { background: #2c2b28; border-radius: 4px; }
+    </style>
+</head>
+<body class="bg-black text-stone-100 min-h-screen antialiased">
+
+    <!-- Центрированный мобильный контейнер (max-width: 480px) -->
+    <div class="max-w-[480px] mx-auto px-3.5 sm:px-4 pt-6 pb-14 min-h-screen flex flex-col">
+
+        <!-- Шапка приложения -->
+        <header class="mb-4 px-1">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h1 class="text-[26px] font-bold tracking-tight text-white leading-tight">
+                        Видео жыйнагы
+                    </h1>
+                    <p class="text-[13px] text-stone-400 mt-0.5">
+                        Тандалган видеолор
+                    </p>
+                </div>
+                <span id="itemsCount" class="inline-block text-[12px] font-medium text-stone-400 bg-[#1e1e1c] px-3 py-1 rounded-full shrink-0 mt-1 border border-white/[0.04]">
+                    0 видео
+                </span>
+            </div>
+
+            <!-- Компактные кнопки Экспорт и Импорт -->
+            <div class="mt-3.5 flex items-center justify-end gap-2">
+                <button id="exportBtn" type="button"
+                    class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#1e1e1c] hover:bg-[#2a2925] border border-white/[0.05] text-[12px] font-medium text-stone-200 transition-colors cursor-pointer">
+                    <svg class="w-3.5 h-3.5 text-stone-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                    <span>Экспорттоо</span>
+                </button>
+                <label for="importInput"
+                    class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#1e1e1c] hover:bg-[#2a2925] border border-white/[0.05] text-[12px] font-medium text-stone-200 transition-colors cursor-pointer">
+                    <svg class="w-3.5 h-3.5 text-stone-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                    </svg>
+                    <span>Импорттоо</span>
+                </label>
+                <input id="importInput" type="file" accept=".json,application/json" class="hidden">
+            </div>
+
+            <!-- Поиск по названию или автору -->
+            <div class="relative mt-3">
+                <svg class="w-4 h-4 text-stone-500 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+                <input id="searchInput" type="text" placeholder="Аталышы же автору боюнча издөө..."
+                    class="w-full pl-11 pr-10 py-3 rounded-[22px] bg-[#1e1e1c] border border-white/[0.04] text-[15px] text-white placeholder-stone-500 focus:outline-none focus:border-[#22c55e]/70 focus:bg-[#242320] transition-all">
+                <button id="clearSearchBtn" type="button" title="Издөөнү тазалоо"
+                    class="hidden absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-full text-stone-400 hover:text-white">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <p id="dragHint" class="text-[11px] text-stone-500 mt-2.5 px-1">
+                Картаны басып туруп, башка жерге жылдырыңыз
+            </p>
+        </header>
+
+        <!-- Список карточек -->
+        <main id="bookmarksList" class="flex flex-col gap-3"></main>
+
+        <!-- Пустой результат поиска -->
+        <div id="noSearchResults" class="hidden text-center py-8 px-4">
+            <p class="text-[15px] text-stone-400">Эч нерсе табылган жок</p>
+        </div>
+
+        <!-- Нижняя карточка "+ Добавить" -->
+        <button id="addCardBtn" type="button"
+            class="oneui-card mt-3 w-full px-4 py-3.5 flex items-center gap-4 text-left cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#22c55e]/50">
+            <div class="oneui-avatar flex items-center justify-center shrink-0">
+                <svg class="w-7 h-7 text-[#22c55e]" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m7-7H5"/>
+                </svg>
+            </div>
+            <div class="flex-1 min-w-0">
+                <div class="text-[17px] font-semibold text-white leading-snug">
+                    Кошуу
+                </div>
+            </div>
+        </button>
+
+    </div>
+
+    <!-- Модалдык терезе: Видео кошуу / түзөтүү -->
+    <div id="modalOverlay" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm animate-fade p-0 sm:p-4">
+        <div class="w-full max-w-[460px] bg-[#1e1e1c] rounded-t-[28px] sm:rounded-[28px] border border-white/[0.07] shadow-2xl overflow-hidden animate-sheet max-h-[92vh] flex flex-col">
+            <!-- Заголовок модалки -->
+            <div class="flex items-center justify-between px-5 py-4 border-b border-white/[0.06]">
+                <h2 id="modalTitle" class="text-[18px] font-semibold text-white">Видео кошуу</h2>
+                <button id="closeModalBtn" type="button"
+                    class="p-2 rounded-full text-stone-400 hover:text-white hover:bg-[#2c2b28] transition-colors cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Форма -->
+            <form id="bookmarkForm" class="p-5 space-y-4 overflow-y-auto">
+                <input type="hidden" id="editId">
+
+                <!-- Круглое фото автора -->
+                <div class="flex items-center gap-4">
+                    <div id="avatarPreview" class="w-[68px] h-[68px] min-w-[68px] rounded-full bg-[#2c2b28] overflow-hidden flex items-center justify-center text-2xl font-bold text-white border border-white/10">
+                        ?
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <label for="photoFileInput"
+                            class="inline-flex items-center justify-center px-4 py-2 rounded-full bg-[#2c2b28] hover:bg-[#383733] text-[13px] font-medium text-white cursor-pointer transition-colors">
+                            Автордун сүрөтүн тандоо
+                        </label>
+                        <input id="photoFileInput" type="file" accept="image/*" class="hidden">
+                        <button id="clearPhotoBtn" type="button"
+                            class="hidden self-start text-[12px] text-rose-400 hover:text-rose-300 px-1 cursor-pointer">
+                            Сүрөттү алып салуу
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Название видео -->
+                <div>
+                    <label for="titleInput" class="block text-[13px] font-medium text-stone-300 mb-1.5">
+                        Видеого ат коюу <span class="text-[#22c55e]">*</span>
+                    </label>
+                    <input id="titleInput" type="text" required placeholder="Мисалы: Даректүү тасмалар"
+                        class="w-full px-4 py-3 rounded-[18px] bg-[#121110] border border-white/[0.08] text-[15px] text-white placeholder-stone-500 focus:outline-none focus:border-[#22c55e] transition-colors">
+                </div>
+
+                <!-- Автор или подпись -->
+                <div>
+                    <label for="subtitleInput" class="block text-[13px] font-medium text-stone-300 mb-1.5">
+                        Автор же колу
+                    </label>
+                    <input id="subtitleInput" type="text" placeholder="Мисалы: «Азат», «Мишари», «Аскар"
+                        class="w-full px-4 py-3 rounded-[18px] bg-[#121110] border border-white/[0.08] text-[15px] text-white placeholder-stone-500 focus:outline-none focus:border-[#22c55e] transition-colors">
+                </div>
+
+                <!-- Ссылка на YouTube -->
+                <div>
+                    <label for="urlInput" class="block text-[13px] font-medium text-stone-300 mb-1.5">
+                        YouTube'га шилтеме <span class="text-[#22c55e]">*</span>
+                    </label>
+                    <input id="urlInput" type="url" required placeholder="https://www.youtube.com/watch?v=..."
+                        class="w-full px-4 py-3 rounded-[18px] bg-[#121110] border border-white/[0.08] text-[15px] text-white placeholder-stone-500 focus:outline-none focus:border-[#22c55e] transition-colors">
+                    <p id="urlError" class="hidden mt-1.5 text-[12px] text-rose-400">
+                        Туура шилтеме киргизиңиз https://
+                    </p>
+                </div>
+
+                <!-- Кнопки Отмена и Сохранить -->
+                <div class="flex items-center gap-3 pt-2">
+                    <button id="cancelModalBtn" type="button"
+                        class="flex-1 py-3 rounded-full bg-[#2c2b28] hover:bg-[#383733] text-[15px] font-medium text-stone-200 transition-colors cursor-pointer">
+                        Жокко чыгаруу
+                    </button>
+                    <button type="submit"
+                        class="flex-1 py-3 rounded-full bg-[#22c55e] hover:bg-[#16a34a] text-[15px] font-semibold text-black transition-colors cursor-pointer">
+                        Сактоо
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Модальное окно подтверждения удаления (без confirm()) -->
+    <div id="deleteOverlay" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm animate-fade p-0 sm:p-4">
+        <div class="w-full max-w-[420px] bg-[#1e1e1c] rounded-t-[28px] sm:rounded-[28px] border border-white/[0.07] p-6 text-center shadow-2xl animate-sheet">
+            <h3 class="text-[18px] font-semibold text-white mb-1.5">Видеону өчүрүү керекпи?</h3>
+            <p id="deleteItemName" class="text-[14px] text-stone-400 mb-6 truncate px-2"></p>
+            <div class="flex items-center gap-3">
+                <button id="cancelDeleteBtn" type="button"
+                    class="flex-1 py-3 rounded-full bg-[#2c2b28] hover:bg-[#383733] text-[15px] font-medium text-stone-200 transition-colors cursor-pointer">
+                    Жокко чыгаруу
+                </button>
+                <button id="confirmDeleteBtn" type="button"
+                    class="flex-1 py-3 rounded-full bg-rose-600 hover:bg-rose-500 text-[15px] font-semibold text-white transition-colors cursor-pointer">
+                    Өчүрүү
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Уведомление (Toast) -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] pointer-events-none opacity-0 translate-y-3 transition-all duration-200">
+        <div class="px-4 py-2.5 rounded-full bg-[#2c2b28] text-white text-[13px] font-medium shadow-2xl border border-white/10 whitespace-nowrap">
+            <span id="toastText">Сакталды.</span>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const STORAGE_KEY = 'my_youtube_collection_v2';
+
+            const DEFAULT_ITEMS = [
+                {
+                    id: 'demo-1',
+                    title: 'Даректүү тасмалар',
+                    subtitle: 'Абдуль-Басит Абдус-Самад',
+                    url: 'https://youtu.be/7wHcHvKX2M4?si=-N9jOyJ38Xia5dpW',
+                    photo: ''
+                },
+                {
+                    id: 'demo-2',
+                    title: 'КРАСИВОЕ ЧТЕНИЕ КОРАНА',
+                    subtitle: 'Шейх Мансур Ас-Салими ',
+                    url: 'https://youtube.com/shorts/WMcYJtWko1g?si=Cwj8_hKtCgA2hK9p',
+                    photo: ''
+                }
+            ];
+
+            const AVATAR_COLORS = [
+                '#5b6cf9', '#e05a4f', '#2ea8e6', '#22c55e',
+                '#a265f5', '#f29a3f', '#ec5d9a', '#14b8a6'
+            ];
+
+            // Состояние
+            let items = [];
+            let currentPhotoBase64 = '';
+            let deleteTargetId = null;
+            let toastTimer = null;
+
+            // Получение всех DOM-элементов
+            const bookmarksList = document.getElementById('bookmarksList');
+            const noSearchResults = document.getElementById('noSearchResults');
+            const itemsCount = document.getElementById('itemsCount');
+            const dragHint = document.getElementById('dragHint');
+            const searchInput = document.getElementById('searchInput');
+            const clearSearchBtn = document.getElementById('clearSearchBtn');
+            const exportBtn = document.getElementById('exportBtn');
+            const importInput = document.getElementById('importInput');
+            const addCardBtn = document.getElementById('addCardBtn');
+
+            // Модальное окно добавления/редактирования
+            const modalOverlay = document.getElementById('modalOverlay');
+            const modalTitle = document.getElementById('modalTitle');
+            const closeModalBtn = document.getElementById('closeModalBtn');
+            const cancelModalBtn = document.getElementById('cancelModalBtn');
+            const bookmarkForm = document.getElementById('bookmarkForm');
+            const editIdInput = document.getElementById('editId');
+            const titleInput = document.getElementById('titleInput');
+            const subtitleInput = document.getElementById('subtitleInput');
+            const urlInput = document.getElementById('urlInput');
+            const urlError = document.getElementById('urlError');
+            const photoFileInput = document.getElementById('photoFileInput');
+            const avatarPreview = document.getElementById('avatarPreview');
+            const clearPhotoBtn = document.getElementById('clearPhotoBtn');
+
+            // Модальное окно удаления
+            const deleteOverlay = document.getElementById('deleteOverlay');
+            const deleteItemName = document.getElementById('deleteItemName');
+            const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
+            const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+
+            // Утилиты
+            function escapeHtml(str) {
+                return String(str || '').replace(/[&<>"']/g, (ch) => ({
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#39;'
+                }[ch]));
+            }
+
+            function getAvatarColor(title) {
+                let hash = 0;
+                const s = String(title || 'A');
+                for (let i = 0; i < s.length; i++) {
+                    hash = s.charCodeAt(i) + ((hash << 5) - hash);
+                }
+                return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+            }
+
+            function getInitial(title) {
+                const trimmed = String(title || '').trim();
+                return trimmed ? trimmed.charAt(0).toUpperCase() : '?';
+            }
+
+            function showToast(message) {
+                const toast = document.getElementById('toast');
+                const toastText = document.getElementById('toastText');
+                toastText.textContent = message;
+                toast.classList.remove('opacity-0', 'translate-y-3');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toast.classList.add('opacity-0', 'translate-y-3');
+                }, 2200);
+            }
+
+            function normalizeUrl(raw) {
+                const trimmed = String(raw || '').trim();
+                if (!trimmed) return null;
+                try {
+                    const u = new URL(trimmed);
+                    if (u.protocol === 'http:' || u.protocol === 'https:') {
+                        return u.href;
+                    }
+                    return null;
+                } catch {
+                    return null;
+                }
+            }
+
+            /**
+             * Сжатие и квадратная обрезка фото автора до 180x180 JPEG
+             */
+            function compressImage(file, size = 180) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onerror = () => reject(new Error('Файлды окуу катасы'));
+                    reader.onload = (ev) => {
+                        const img = new Image();
+                        img.onerror = () => reject(new Error('Сүрөттү жүктөө катасы'));
+                        img.onload = () => {
+                            const canvas = document.createElement('canvas');
+                            canvas.width = size;
+                            canvas.height = size;
+                            const ctx = canvas.getContext('2d');
+                            const minSide = Math.min(img.width, img.height);
+                            const sx = (img.width - minSide) / 2;
+                            const sy = (img.height - minSide) / 2;
+                            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+                            resolve(canvas.toDataURL('image/jpeg', 0.82));
+                        };
+                        img.src = ev.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            // Хранилище localStorage
+            function loadItems() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw === null) {
+                        items = [...DEFAULT_ITEMS];
+                        saveItems();
+                    } else {
+                        const parsed = JSON.parse(raw);
+                        items = Array.isArray(parsed) ? parsed : [];
+                    }
+                } catch (err) {
+                    console.error('Окуу катасы localStorage:', err);
+                    items = [...DEFAULT_ITEMS];
+                }
+            }
+
+            function saveItems() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+                } catch (err) {
+                    console.error('Жазуу катасы localStorage:', err);
+                    showToast('Браузердин эсинде орун жетишсиз');
+                }
+            }
+
+            // Предпросмотр аватара в модалке
+            function updateAvatarPreview() {
+                const title = titleInput.value;
+                if (currentPhotoBase64) {
+                    avatarPreview.style.backgroundColor = '#2c2b28';
+                    avatarPreview.innerHTML = `<img src="${escapeHtml(currentPhotoBase64)}" alt="" class="w-full h-full object-cover">`;
+                    clearPhotoBtn.classList.remove('hidden');
+                } else {
+                    avatarPreview.style.backgroundColor = getAvatarColor(title);
+                    avatarPreview.textContent = getInitial(title);
+                    clearPhotoBtn.classList.add('hidden');
+                }
+            }
+
+            // Отрисовка списка карточек
+            function render() {
+                const query = searchInput.value.trim().toLowerCase();
+                clearSearchBtn.classList.toggle('hidden', !query);
+
+                const filtered = query
+                    ? items.filter((item) =>
+                        item.title.toLowerCase().includes(query) ||
+                        (item.subtitle || '').toLowerCase().includes(query)
+                    )
+                    : items;
+
+                itemsCount.textContent = `${filtered.length} видео`;
+                dragHint.textContent = query
+                    ? 'Издөө учурунда сүйрөө өчүрүлдү'
+                    : 'Карточканы башка жерге жылдыруу үчүн басып кармап туруңуз';
+
+                if (filtered.length === 0 && query) {
+                    bookmarksList.innerHTML = '';
+                    noSearchResults.classList.remove('hidden');
+                    return;
+                }
+                noSearchResults.classList.add('hidden');
+
+                bookmarksList.innerHTML = filtered.map((item) => {
+                    const safeId = escapeHtml(item.id);
+                    const safeTitle = escapeHtml(item.title);
+                    const safeSubtitle = escapeHtml(item.subtitle || 'YouTube');
+                    const safeUrl = escapeHtml(item.url);
+                    const safePhoto = escapeHtml(item.photo || '');
+                    const bg = getAvatarColor(item.title);
+                    const initial = escapeHtml(getInitial(item.title));
+
+                    const avatarInner = safePhoto
+                        ? `<img src="${safePhoto}" alt="${safeTitle}" draggable="false" class="w-full h-full object-cover">`
+                        : `<span class="text-lg font-bold text-white">${initial}</span>`;
+
+                    return `
+                        <div class="oneui-card flex items-center gap-3 px-4 py-3.5" data-id="${safeId}">
+                            <!-- Кликабельная зона: аватар и название открывают YouTube -->
+                            <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" draggable="false"
+                                class="flex items-center gap-3.5 flex-1 min-w-0 focus:outline-none">
+                                <div class="oneui-avatar flex items-center justify-center shrink-0" style="${safePhoto ? '' : `background-color: ${bg};`}">
+                                    ${avatarInner}
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <div class="text-[16px] font-semibold text-white leading-snug truncate">
+                                        ${safeTitle}
+                                    </div>
+                                    <div class="text-[13px] text-stone-400 leading-tight mt-0.5 truncate">
+                                        ${safeSubtitle}
+                                    </div>
+                                </div>
+                            </a>
+
+                            <!-- Кнопки справа: Редактировать и Удалить -->
+                            <div class="flex items-center gap-0.5 shrink-0">
+                                <button type="button" data-action="edit" data-id="${safeId}" title="Өзгөртүү"
+                                    class="p-2.5 rounded-full text-stone-400 hover:text-white hover:bg-[#2c2b28] transition-colors cursor-pointer">
+                                    <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                                    </svg>
+                                </button>
+                                <button type="button" data-action="delete" data-id="${safeId}" title="Өчүрүү"
+                                    class="p-2.5 rounded-full text-stone-400 hover:text-rose-400 hover:bg-[#2c2b28] transition-colors cursor-pointer">
+                                    <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Перетаскивание карточек через Pointer Events (телефон + ПК)
+            const drag = {
+                active: false,
+                timer: null,
+                card: null,
+                pointerId: null,
+                startY: 0,
+                currentY: 0,
+                offsetY: 0,
+                justDragged: false
+            };
+
+            function cancelDragTimer() {
+                if (drag.timer) {
+                    clearTimeout(drag.timer);
+                    drag.timer = null;
+                }
+            }
+
+            bookmarksList.addEventListener('pointerdown', (e) => {
+                if (searchInput.value.trim()) return;
+                if (e.target.closest('button[data-action]')) return;
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+                const card = e.target.closest('.oneui-card[data-id]');
+                if (!card) return;
+
+                drag.card = card;
+                drag.pointerId = e.pointerId;
+                drag.startY = e.clientY;
+                drag.currentY = e.clientY;
+                drag.offsetY = 0;
+                drag.justDragged = false;
+
+                const delay = e.pointerType === 'touch' ? 240 : 180;
+                drag.timer = setTimeout(() => {
+                    drag.active = true;
+                    drag.justDragged = true;
+                    if (navigator.vibrate) navigator.vibrate(20);
+                    card.classList.add('is-dragging');
+                    try { card.setPointerCapture(e.pointerId); } catch {}
+                    document.body.style.overflow = 'hidden';
+                }, delay);
+            });
+
+            window.addEventListener('pointermove', (e) => {
+                if (!drag.card) return;
+                if (e.pointerId !== drag.pointerId) return;
+
+                if (!drag.active) {
+                    if (Math.abs(e.clientY - drag.startY) > 8) {
+                        cancelDragTimer();
+                        drag.card = null;
+                    }
+                    return;
+                }
+
+                e.preventDefault();
+                const dy = e.clientY - drag.currentY;
+                drag.offsetY += dy;
+                drag.currentY = e.clientY;
+                drag.card.style.transform = `translateY(${drag.offsetY}px) scale(1.02)`;
+
+                const cards = Array.from(bookmarksList.querySelectorAll('.oneui-card[data-id]'));
+                const draggedRect = drag.card.getBoundingClientRect();
+                const draggedMid = draggedRect.top + draggedRect.height / 2;
+
+                for (const other of cards) {
+                    if (other === drag.card) continue;
+                    const rect = other.getBoundingClientRect();
+                    const otherMid = rect.top + rect.height / 2;
+
+                    const isOtherBefore = Boolean(
+                        drag.card.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_PRECEDING
+                    );
+                    const isOtherAfter = Boolean(
+                        drag.card.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING
+                    );
+
+                    if (draggedMid < otherMid && isOtherBefore) {
+                        bookmarksList.insertBefore(drag.card, other);
+                        drag.offsetY += rect.height + 12;
+                        drag.card.style.transform = `translateY(${drag.offsetY}px) scale(1.02)`;
+                        break;
+                    } else if (draggedMid > otherMid && isOtherAfter) {
+                        bookmarksList.insertBefore(drag.card, other.nextSibling);
+                        drag.offsetY -= rect.height + 12;
+                        drag.card.style.transform = `translateY(${drag.offsetY}px) scale(1.02)`;
+                        break;
+                    }
+                }
+            }, { passive: false });
+
+            function finishDrag() {
+                cancelDragTimer();
+                if (!drag.active || !drag.card) {
+                    drag.card = null;
+                    return;
+                }
+
+                const card = drag.card;
+                card.classList.remove('is-dragging');
+                card.style.transform = '';
+                document.body.style.overflow = '';
+
+                const newOrderIds = Array.from(bookmarksList.querySelectorAll('.oneui-card[data-id]'))
+                    .map((el) => el.dataset.id);
+                const map = new Map(items.map((item) => [item.id, item]));
+                items = newOrderIds.map((id) => map.get(id)).filter(Boolean);
+                saveItems();
+                showToast('Тартип сакталды');
+
+                drag.active = false;
+                drag.card = null;
+                drag.pointerId = null;
+                drag.offsetY = 0;
+
+                setTimeout(() => { drag.justDragged = false; }, 120);
+            }
+
+            window.addEventListener('pointerup', finishDrag);
+            window.addEventListener('pointercancel', finishDrag);
+
+            // Клики по кнопкам Редактировать и Удалить внутри списка
+            bookmarksList.addEventListener('click', (e) => {
+                if (drag.justDragged) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    return;
+                }
+
+                const actionBtn = e.target.closest('button[data-action]');
+                if (!actionBtn) return;
+
+                e.preventDefault();
+                e.stopPropagation();
+
+                const id = actionBtn.dataset.id;
+                const action = actionBtn.dataset.action;
+
+                if (action === 'edit') {
+                    openEditModal(id);
+                } else if (action === 'delete') {
+                    openDeleteModal(id);
+                }
+            });
+
+            // Модальное окно: Открытие и закрытие
+            function openAddModal() {
+                modalTitle.textContent = 'Видео кошуу';
+                editIdInput.value = '';
+                titleInput.value = '';
+                subtitleInput.value = '';
+                urlInput.value = '';
+                photoFileInput.value = '';
+                currentPhotoBase64 = '';
+                urlError.classList.add('hidden');
+                updateAvatarPreview();
+
+                modalOverlay.classList.remove('hidden');
+                modalOverlay.classList.add('flex');
+                setTimeout(() => titleInput.focus(), 50);
+            }
+
+            function openEditModal(id) {
+                const item = items.find((x) => x.id === id);
+                if (!item) return;
+
+                modalTitle.textContent = 'Видеону өзгөртүү';
+                editIdInput.value = item.id;
+                titleInput.value = item.title;
+                subtitleInput.value = item.subtitle || '';
+                urlInput.value = item.url;
+                photoFileInput.value = '';
+                currentPhotoBase64 = item.photo || '';
+                urlError.classList.add('hidden');
+                updateAvatarPreview();
+
+                modalOverlay.classList.remove('hidden');
+                modalOverlay.classList.add('flex');
+                setTimeout(() => titleInput.focus(), 50);
+            }
+
+            function closeModal() {
+                modalOverlay.classList.add('hidden');
+                modalOverlay.classList.remove('flex');
+            }
+
+            // Привязка кнопки "+ Добавить" и закрытия
+            addCardBtn.addEventListener('click', openAddModal);
+            closeModalBtn.addEventListener('click', closeModal);
+            cancelModalBtn.addEventListener('click', closeModal);
+            modalOverlay.addEventListener('click', (e) => {
+                if (e.target === modalOverlay) closeModal();
+            });
+
+            // Фото автора
+            photoFileInput.addEventListener('change', async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                try {
+                    currentPhotoBase64 = await compressImage(file, 180);
+                    updateAvatarPreview();
+                } catch (err) {
+                    console.error(err);
+                    showToast('Сүрөттү иштетүү мүмкүн болгон жок');
+                }
+            });
+
+            clearPhotoBtn.addEventListener('click', () => {
+                currentPhotoBase64 = '';
+                photoFileInput.value = '';
+                updateAvatarPreview();
+            });
+
+            titleInput.addEventListener('input', updateAvatarPreview);
+
+            // Сохранение формы
+            bookmarkForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const title = titleInput.value.trim();
+                const subtitle = subtitleInput.value.trim();
+                const normalizedUrl = normalizeUrl(urlInput.value);
+
+                if (!title) {
+                    titleInput.focus();
+                    return;
+                }
+                if (!normalizedUrl) {
+                    urlError.classList.remove('hidden');
+                    urlInput.focus();
+                    return;
+                }
+                urlError.classList.add('hidden');
+
+                const editId = editIdInput.value;
+                if (editId) {
+                    const idx = items.findIndex((x) => x.id === editId);
+                    if (idx !== -1) {
+                        items[idx] = {
+                            ...items[idx],
+                            title,
+                            subtitle,
+                            url: normalizedUrl,
+                            photo: currentPhotoBase64
+                        };
+                        showToast('Өзгөртүүлөр сакталды');
+                    }
+                } else {
+                    items.push({
+                        id: 'yt-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                        title,
+                        subtitle,
+                        url: normalizedUrl,
+                        photo: currentPhotoBase64
+                    });
+                    showToast('Видео кошулду');
+                }
+
+                saveItems();
+                render();
+                closeModal();
+            });
+
+            // Удаление
+            function openDeleteModal(id) {
+                const item = items.find((x) => x.id === id);
+                if (!item) return;
+                deleteTargetId = id;
+                deleteItemName.textContent = `«${item.title}»`;
+                deleteOverlay.classList.remove('hidden');
+                deleteOverlay.classList.add('flex');
+            }
+
+            function closeDeleteModal() {
+                deleteTargetId = null;
+                deleteOverlay.classList.add('hidden');
+                deleteOverlay.classList.remove('flex');
+            }
+
+            confirmDeleteBtn.addEventListener('click', () => {
+                if (deleteTargetId) {
+                    items = items.filter((x) => x.id !== deleteTargetId);
+                    saveItems();
+                    render();
+                    showToast('Видео өчүрүлдү');
+                }
+                closeDeleteModal();
+            });
+
+            cancelDeleteBtn.addEventListener('click', closeDeleteModal);
+            deleteOverlay.addEventListener('click', (e) => {
+                if (e.target === deleteOverlay) closeDeleteModal();
+            });
+
+            // Поиск
+            searchInput.addEventListener('input', render);
+            clearSearchBtn.addEventListener('click', () => {
+                searchInput.value = '';
+                render();
+                searchInput.focus();
+            });
+
+            // Экспорт JSON
+            exportBtn.addEventListener('click', () => {
+                const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `my-collection-${new Date().toISOString().slice(0, 10)}.json`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+                showToast('Файл сакталды');
+            });
+
+            // Импорт JSON
+            importInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    try {
+                        const parsed = JSON.parse(ev.target.result);
+                        if (!Array.isArray(parsed)) throw new Error('Формат туура эмес');
+                        items = parsed
+                            .filter((x) => x && x.title && x.url)
+                            .map((x) => ({
+                                id: x.id || ('yt-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+                                title: String(x.title).trim(),
+                                subtitle: String(x.subtitle || '').trim(),
+                                url: normalizeUrl(x.url) || String(x.url).trim(),
+                                photo: typeof x.photo === 'string' ? x.photo : ''
+                            }));
+                        saveItems();
+                        render();
+                        showToast(`Импорттолду: ${items.length}`);
+                    } catch (err) {
+                        console.error(err);
+                        showToast('окуу катасы');
+                    } finally {
+                        e.target.value = '';
+                    }
+                };
+                reader.readAsText(file);
+            });
+
+            // Закрытие модалок по Escape
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeModal();
+                    closeDeleteModal();
+                }
+            });
+
+            // Первая загрузка
+            loadItems();
+            render();
+        })
+    </script>
+</body>
+</html>
